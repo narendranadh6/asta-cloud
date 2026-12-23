@@ -33,6 +33,8 @@ final class AppModel {
     let todayExclusions: TodayExclusionStore
     /// What the listener allowed to leave the device (nothing by default).
     let voiceConsent: VoiceConsent
+    /// Opens songs on YouTube in Brave (or the YouTube app, or the browser).
+    let externalOpener: ExternalOpener = SystemExternalOpener()
     /// A prompt another screen wants Halo to run (e.g. "more like this" from Now Playing).
     var pendingDJPrompt: String?
 
@@ -76,11 +78,45 @@ final class AppModel {
         session.replyLevel = settings.voiceReplies ? .short : .silent
         session.fallbackAllowed = { [voiceConsent] in voiceConsent.isGranted(.intentFallback) }
         session.onFeedback = { [weak self] rating, track in self?.driveFeedback(rating, track) }
+        session.externalOpener = externalOpener
         session.start()
         let voice = DriveVoice(session: session, player: player, consent: voiceConsent)
         voice.onTurnFinished = { [weak self] in self?.resumeWakeWord() }
         self.voice = voice
         return voice
+    }
+
+    // MARK: Play in Brave
+
+    /// "Play in Brave" from a song's menu: Halo pauses and opens the song on YouTube in Brave.
+    @discardableResult
+    func playInBrave(_ track: Track) async -> HandoffApp? {
+        await playInBrave(query: YouTubeHandoff.query(for: track))
+    }
+
+    @discardableResult
+    func playInBrave(query: String) async -> HandoffApp? {
+        let wasPlaying = player.isPlaying
+        if wasPlaying { player.pause() }
+        let app = await YouTubeHandoff.open(query: query, with: externalOpener)
+        if app == nil, wasPlaying { player.resume() }
+        return app
+    }
+
+    /// A typed "play … on YouTube" in the Halo chat. Returns Halo's reply.
+    func handOff(_ request: ExternalPlayRequest) async -> String {
+        let query: String
+        switch request.subject {
+        case let .query(text): query = text
+        case .currentSong:
+            guard let track = player.currentTrack else {
+                return "Nothing is playing. Which song should I open on YouTube?"
+            }
+            query = YouTubeHandoff.query(for: track)
+        case .nothing: return "Which song should I open on YouTube?"
+        }
+        guard let app = await playInBrave(query: query) else { return "I couldn't open YouTube." }
+        return "Opening \(query) on YouTube in \(app.name)."
     }
 
     /// Tap on the Halo orb: listen for one command (tap again to finish early).

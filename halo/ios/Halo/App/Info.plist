@@ -29,6 +29,12 @@
 	<string>Halo turns what you say into music requests. Recordings are not saved.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- "Play in Brave": checks whether Brave or the YouTube app is installed before opening a song there. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>brave</string>
+		<string>youtube</string>
+	</array>
 	<!-- Backend base URL, set per configuration in Config/*.xcconfig -->
 	<key>HaloAPIBaseURL</key>
 	<string>$(HALO_API_BASE_URL)</string>

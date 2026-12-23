@@ -105,6 +105,14 @@ struct NowPlayingView: View {
                 } label: {
                     Label("More like this", systemImage: "sparkles")
                 }
+                Button {
+                    Task {
+                        if await app.playInBrave(track) == nil { toast = "Couldn't open YouTube" }
+                    }
+                } label: {
+                    Label("Play in Brave", systemImage: "play.rectangle")
+                }
+                .accessibilityIdentifier("playInBrave")
                 if let url = track.externalURL {
                     ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                     Link(destination: url) {

@@ -62,3 +62,13 @@ Enable: off by default, because Halo plays full songs only. Set
 
 YouTube was removed: its terms forbid audio-only and background playback, which an in-app
 music player needs. The YouTube Data API key (`HALO_YOUTUBE_API_KEY`) is no longer read.
+
+### Play in Brave (hand-off, not a source)
+
+Halo can hand a song to another app instead: "Play in Brave" on Now Playing or a song page,
+or saying/typing "play … on YouTube" / "open this in Brave". Halo pauses its own player and
+opens a YouTube search for the song in the Brave browser (`brave://open-url?url=…`), falling
+back to the YouTube app, then the default browser. Playback, ads and background audio are
+then Brave's or YouTube's, under the listener's own settings. Halo never fetches, streams or
+alters YouTube content, and has no YouTube catalog, so it opens the search results rather
+than a specific video. Code: `Core/Voice/YouTubeHandoff.swift`.

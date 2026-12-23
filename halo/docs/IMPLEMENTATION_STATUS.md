@@ -57,6 +57,7 @@ conversation state 78.4% (details in testing/BENCHMARK_RESULTS.md).
 | Holdout evaluation | ✓ v1 frozen, 68.1% | ✓ | | | v2 after fixes |
 | Sign-up FOREIGN KEY failure (SQLite) | ✓ fixed | ✓ regression test | | | |
 | Halo Drive screen, push-to-talk, replies | ✓ | ✓ simulator build + UI tour | device testing | | |
+| Play in Brave (YouTube hand-off: buttons + voice) | ✓ | ✓ 10 unit tests | device testing | | |
 | Telugu speech recognition | | spike | | `te-IN` absent on simulator | |
 | LLM fallback parser | | | | | ✓ |
 | Halo Recall | | | | | ✓ |

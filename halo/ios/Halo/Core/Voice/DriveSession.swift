@@ -59,6 +59,9 @@ public final class DriveSession {
     /// Names Halo asked about ("Ilaiyaraaja or Yuvan Shankar Raja?"), waiting for the answer.
     @ObservationIgnored private var pendingChoice: (delta: IntentDelta, said: String,
                                                     options: [EntityResolver.Entity])?
+    /// Opens "play … on YouTube / in Brave" outside Halo. Nil: those requests are handled
+    /// like any other command.
+    @ObservationIgnored public var externalOpener: ExternalOpener?
     static let title = "Halo Drive"
 
     public init(api: MusicAPI, player: PlayerController, speaker: VoiceSpeaker?,
@@ -153,6 +156,13 @@ public final class DriveSession {
     /// Applies one utterance. `confidence` is the recognizer's (0…1).
     public func handle(_ transcript: String, confidence: Double = 1) async {
         voiceState = .understanding
+        if let opener = externalOpener, let request = ExternalPlayRequest.parse(transcript) {
+            pendingConfirmation = nil
+            pendingChoice = nil
+            pendingIncomplete = nil
+            await handOff(request, said: transcript, opener: opener)
+            return
+        }
         if let pending = pendingConfirmation {
             pendingConfirmation = nil
             if Self.isYes(transcript) {
@@ -415,6 +425,53 @@ public final class DriveSession {
             }
             return "\(next.title), \(next.artist)."
         }
+    }
+
+    // MARK: Play in Brave
+
+    private func handOff(_ request: ExternalPlayRequest, said: String, opener: ExternalOpener) async {
+        let style = Self.handoffStyle(said)
+        let query: String
+        switch request.subject {
+        case let .query(text):
+            query = text
+        case .currentSong:
+            guard let track = player.currentTrack else {
+                reply(Self.pick(style, en: "Nothing is playing. Which song should I open on YouTube?",
+                                mixed: "Emi play avvatledu. YouTube lo ye song open cheyyali?",
+                                te: "ఏమీ ప్లే అవ్వట్లేదు. యూట్యూబ్‌లో ఏ పాట తెరవాలి?"), style: style)
+                voiceState = .done
+                return
+            }
+            query = YouTubeHandoff.query(for: track)
+        case .nothing:
+            reply(Self.pick(style, en: "Which song should I open on YouTube?",
+                            mixed: "YouTube lo ye song open cheyyali?",
+                            te: "యూట్యూబ్‌లో ఏ పాట తెరవాలి?"), style: style)
+            voiceState = .done
+            return
+        }
+        // Halo stops first so two songs never play at once.
+        let wasPlaying = player.isPlaying
+        if wasPlaying { player.pause() }
+        guard let app = await YouTubeHandoff.open(query: query, with: opener) else {
+            if wasPlaying { player.resume() }
+            reply(Self.pick(style, en: "I couldn't open YouTube.", mixed: "YouTube open avvaledu.",
+                            te: "యూట్యూబ్ తెరవలేకపోయాను."), style: style)
+            voiceState = .done
+            return
+        }
+        reply(Self.pick(style, en: "Opening \(query) on YouTube in \(app.name).",
+                        mixed: "\(query) \(app.name) lo open chestunna.",
+                        te: "\(query) \(app.name)లో తెరుస్తున్నాను."), style: style)
+        voiceState = .done
+    }
+
+    static func handoffStyle(_ text: String) -> SpeechStyle {
+        if text.unicodeScalars.contains(where: { (0x0C00...0x0C7F).contains($0.value) }) { return .telugu }
+        let words = ExternalPlayRequest.tokens(text)
+        let romanized: Set<String> = ["lo", "pettu", "pettandi", "vinipinchu", "idi", "cheyyi", "nundi"]
+        return words.contains(where: romanized.contains) ? .mixed : .english
     }
 
     // MARK: Replies

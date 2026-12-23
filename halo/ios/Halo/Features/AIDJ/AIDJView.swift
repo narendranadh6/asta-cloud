@@ -42,7 +42,7 @@ struct AIDJView: View {
             guard let prompt = app.pendingDJPrompt else { return }
             app.pendingDJPrompt = nil
             model.input = prompt
-            await model.send(api: app.api)
+            await model.send(api: app.api, handoff: app.handOff)
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -89,7 +89,7 @@ struct AIDJView: View {
                     ForEach(Self.quickPrompts, id: \.label) { prompt in
                         Button {
                             model.input = prompt.text
-                            Task { await model.send(api: app.api) }
+                            Task { await model.send(api: app.api, handoff: app.handOff) }
                         } label: {
                             Label(prompt.label, systemImage: prompt.symbol)
                                 .font(.subheadline.weight(.medium))
@@ -193,6 +193,6 @@ struct AIDJView: View {
 
     private func send() {
         inputFocused = false
-        Task { await model.send(api: app.api) }
+        Task { await model.send(api: app.api, handoff: app.handOff) }
     }
 }

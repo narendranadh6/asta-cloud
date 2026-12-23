@@ -56,6 +56,7 @@ struct SongDetailView: View {
     @Query(sort: \PlaylistEntity.updatedAt, order: .reverse) private var playlists: [PlaylistEntity]
     @State private var model: SongDetailViewModel
     @State private var isSaved = false
+    @State private var braveFailed = false
     @State private var showingNewPlaylist = false
     @State private var newPlaylistName = ""
     @State private var addedConfirmation: String?
@@ -81,6 +82,19 @@ struct SongDetailView: View {
                            title: model.track.isPreview ? "Play 30-second preview" : "Play")
                     .disabled(model.unavailable)
                 queueActions
+                Button {
+                    Task { braveFailed = await app.playInBrave(model.track) == nil }
+                } label: {
+                    Label("Play in Brave", systemImage: "play.rectangle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(NeonButtonStyle(prominent: false))
+                .accessibilityIdentifier("playInBrave")
+                .accessibilityHint("Opens this song on YouTube in the Brave browser")
+                if braveFailed {
+                    NoticeBanner(text: "Couldn't open YouTube on this iPhone.",
+                                 systemImage: "exclamationmark.triangle")
+                }
                 actions
                 if model.track.isPreview, let url = model.track.externalURL {
                     NoticeBanner(

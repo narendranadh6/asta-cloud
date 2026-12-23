@@ -29,10 +29,16 @@ final class AIDJViewModel {
         !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isThinking
     }
 
-    func send(api: MusicAPI) async {
+    /// `handoff` opens "play … on YouTube / in Brave" outside Halo and returns Halo's reply.
+    func send(api: MusicAPI, handoff: ((ExternalPlayRequest) async -> String)? = nil) async {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isThinking else { return }
         input = ""
+        if let handoff, let request = ExternalPlayRequest.parse(text) {
+            messages.append(Message(role: .user, text: text))
+            messages.append(Message(role: .assistant, text: await handoff(request)))
+            return
+        }
         let history = messages.suffix(6).compactMap { message -> ChatTurn? in
             switch message.role {
             case .user: ChatTurn(role: .user, content: String(message.text.prefix(2000)))
